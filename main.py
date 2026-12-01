@@ -1,36 +1,55 @@
+from dataclasses import dataclass
 from cell import Cell
 from board import Board
 import os
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox,Frame,Label
 
-mine_judgment = True
-rows =10
-cols = 10
-mines =10
-buttons = list()
 
-board:Board
+@dataclass
+class Appstate:
+
+    buttons = list()
+
+    mine_judgment = True
+
+    rows =10
+    cols = 10
+    mines =10
+    board = Board(rows,cols,mines)
+
+    leaft_mines:int = 10
+
+    def config_diff(self,rows,cols,mines):
+        self.rows = rows
+        self.cols = cols
+        self.cols = mines
+        self.board = Board(rows,cols,mines)
+
+
+app_state = Appstate()
+
 
 def reveal(i:int, j:int, root):
-    result = board.reveal(i, j)
-    refresh_ui()
+    result = app_state.board.reveal(i, j)
+    refresh_ui(root)
     game_end(result)
 
 def flag(i:int, j:int, event):    # event 是 bind 传进来的
-    board.toggle_flag(i, j)
-    refresh_ui()
+    app_state.board.toggle_flag(i, j)
+    app_state.leaft_mines -= 1
+    refresh_ui(root)
 
 def quick_reveal(i:int,j:int,event):
-    result = board.quick_reveal(i,j)
-    refresh_ui()
+    result = app_state.board.quick_reveal(i,j)
+    refresh_ui(root)
     game_end(result)
 
-def refresh_ui():
-    for i in range(rows):
-        for j in range(cols):
-            cell = board.My_Borad[i][j]
-            btn = buttons[i][j]
+def refresh_ui(root):
+    for i in range(app_state.rows):
+        for j in range(app_state.cols):
+            cell = app_state.board.My_Borad[i][j]
+            btn = app_state.buttons[i][j]
             if cell.is_revealed:
                 if cell.is_mine:
                     btn.config(text="💣", relief="sunken",bg="#BC1313")
@@ -46,14 +65,14 @@ def refresh_ui():
 
 def game_end(result):
 
-    if mine_judgment and not result:
+    if app_state.mine_judgment and not result:
         str = "游戏结束,你输了！"
         good_game(root,str)
 
-    win = board.check_win()
+    win = app_state.board.check_win()
 
     if win:
-        if mine_judgment == True:
+        if app_state.mine_judgment == True:
             str = "游戏结束,你赢了！"
         else:
             str = "游戏结束"
@@ -62,8 +81,7 @@ def game_end(result):
 def good_game(root,str):
 
     def go_on():
-        global mine_judgment
-        mine_judgment = False
+        app_state.mine_judgment = False
         modal.destroy()
 
     def go_end():
@@ -71,8 +89,8 @@ def good_game(root,str):
         root.destroy()
 
     def new_game():
-        init()
-        refresh_ui()
+        init(root)
+        refresh_ui(root)
         modal.destroy()
 
     
@@ -91,21 +109,29 @@ def good_game(root,str):
 
     root.wait_window(modal)
 
-def init():
-    global buttons,board,rows,cols,mines,mine_judgment
+def init(root):
+    global app_state
 
-    mine_judgment = True
+    app_state.mine_judgment = True
 
-    board = Board(rows,cols,mines)
+    head = Frame(root)
+    body = Frame(root)
 
-    buttons = [[None]*cols for _ in range(rows)]
-    for i in range(rows):
-        for j in range(cols):
-            btn = tk.Button(root, text="", width=2, height=1, command=lambda i=i, j=j: reveal(i, j, root),bg="#767C83")
+    app_state.label_leftmine = Label(head,text=app_state.leaft_mines,fg="#ff3b30",bg="#111")
+    app_state.label_leftmine.pack()
+    head.pack()
+
+
+    app_state.buttons = [[None]*app_state.cols for _ in range(app_state.rows)]
+    for i in range(app_state.rows):
+        for j in range(app_state.cols):
+            btn = tk.Button(body, text="", width=2, height=1, command=lambda i=i, j=j: reveal(i, j, root),bg="#767C83")
             btn.grid(row=i, column=j)
             btn.bind("<Button-3>", lambda event, i=i, j=j: flag(i, j, event))
             btn.bind('<Double-Button-1>',lambda event, i=i, j=j:quick_reveal(i,j,event))
-            buttons[i][j] = btn
+            app_state.buttons[i][j] = btn
+
+    body.pack()
     
     menubar = tk.Menu(root)
     root.config(menu=menubar)
@@ -120,21 +146,21 @@ def init():
 
 def config():
     def difficulties(diff:int):
-        global cols,rows,mines
+        global app_state
         match diff:
             case 1:
-                cols,rows,mines = 10,10,10
+                app_state.config_diff(10,10,10)
             case 2:
-                cols,rows,mines = 16,16,40
+                app_state.config_diff(16,16,40)
             case 3:
-                cols,rows,mines = 30,16,99
+                app_state.config_diff(30,16,99)
 
         for w in root.winfo_children():
             w.destroy()
 
-        init()
-        refresh_ui()
-        
+        init(root)
+        refresh_ui(root)
+
     modal = tk.Toplevel(root)
     modal.grab_set()
 
@@ -150,7 +176,7 @@ def config():
 root = tk.Tk()
 root.title("扫雷")
 
-init()
-refresh_ui()
+init(root)
+refresh_ui(root)
 
 root.mainloop()
