@@ -97,7 +97,8 @@ class Board:
                         if self.is_valid(nx, ny) and self.My_Borad[nx][ny].is_flagged:
                             count += 1
                 return count
-        
+
+        result = True
         curr = self.My_Borad[row][col]
         if curr.is_revealed and not curr.is_mine:
             aroundflag = get_aroundflag(row,col)
@@ -108,8 +109,8 @@ class Board:
                             continue
                         nx, ny = row + dx, col + dy
                         if self.is_valid(nx, ny):
-                            self.reveal(nx,ny)
-
+                            result = self.reveal(nx,ny) and result
+        return result
 
     #胜利
     def check_win(self):

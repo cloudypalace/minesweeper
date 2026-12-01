@@ -4,7 +4,7 @@ import os
 import tkinter as tk
 from tkinter import messagebox
 
-flag_judgment = True
+mine_judgment = True
 rows =10
 cols = 10
 mines =10
@@ -12,29 +12,19 @@ buttons = list()
 
 board:Board
 
-
 def reveal(i:int, j:int, root):
     result = board.reveal(i, j)
     refresh_ui()
-    if flag_judgment and not result:
-        str = "游戏结束,你输了！"
-        good_game(root,str)
-        
-    win = board.check_win()
-    if win:
-        if flag_judgment == True:
-            str = "游戏结束,你赢了！"
-        else:
-            str = "游戏结束"
-        good_game(root,str)
+    game_end(result)
 
 def flag(i:int, j:int, event):    # event 是 bind 传进来的
     board.toggle_flag(i, j)
     refresh_ui()
 
 def quick_reveal(i:int,j:int,event):
-    board.quick_reveal(i,j)
+    result = board.quick_reveal(i,j)
     refresh_ui()
+    game_end(result)
 
 def refresh_ui():
     for i in range(rows):
@@ -54,11 +44,26 @@ def refresh_ui():
                 btn.config(text="",relief="raised",bg="#767C83")
 
 
+def game_end(result):
+
+    if mine_judgment and not result:
+        str = "游戏结束,你输了！"
+        good_game(root,str)
+
+    win = board.check_win()
+
+    if win:
+        if mine_judgment == True:
+            str = "游戏结束,你赢了！"
+        else:
+            str = "游戏结束"
+        good_game(root,str)
+
 def good_game(root,str):
 
     def go_on():
-        global flag_judgment
-        flag_judgment = False
+        global mine_judgment
+        mine_judgment = False
         modal.destroy()
 
     def go_end():
@@ -87,7 +92,10 @@ def good_game(root,str):
     root.wait_window(modal)
 
 def init():
-    global buttons,board,rows,cols,mines
+    global buttons,board,rows,cols,mines,mine_judgment
+
+    mine_judgment = True
+
     board = Board(rows,cols,mines)
 
     buttons = [[None]*cols for _ in range(rows)]
@@ -126,8 +134,7 @@ def config():
 
         init()
         refresh_ui()
-            
-
+        
     modal = tk.Toplevel(root)
     modal.grab_set()
 
