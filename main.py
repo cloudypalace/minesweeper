@@ -5,13 +5,12 @@ import tkinter as tk
 from tkinter import messagebox
 
 flag_judgment = True
-
-
 rows =10
 cols = 10
 mines =10
+buttons = list()
 
-board = Board(rows=rows,cols=cols,mines=mines)
+board:Board
 
 
 def reveal(i, j, root):
@@ -19,7 +18,7 @@ def reveal(i, j, root):
     refresh_ui()
     if flag_judgment and not result:
         str = "游戏结束,你输了！"
-        open_modal_window(root,str)
+        good_game(root,str)
         
     win = board.check_win()
     if win:
@@ -27,10 +26,10 @@ def reveal(i, j, root):
             str = "游戏结束,你赢了！"
         else:
             str = "游戏结束"
-        open_modal_window(root,str)
+        good_game(root,str)
         root.destroy()
 
-def open_modal_window(root,str):
+def good_game(root,str):
 
     def go_on():
         global flag_judgment
@@ -58,8 +57,6 @@ def open_modal_window(root,str):
     root.wait_window(modal)
 
 
-
-
 def flag(i, j, event):    # event 是 bind 传进来的
     board.toggle_flag(i, j)
     refresh_ui()
@@ -80,27 +77,65 @@ def refresh_ui():
                 btn.config(text="🚩", relief="raised",bg="#767C83")
             else:
                 btn.config(text="",relief="raised",bg="#767C83")
+
+
+def init():
+    global buttons,board,rows,cols,mines
+    board = Board(rows,cols,mines)
+
+    buttons = [[None]*cols for _ in range(rows)]
+    for i in range(rows):
+        for j in range(cols):
+            btn = tk.Button(root, text="", width=2, height=1, command=lambda i=i, j=j: reveal(i, j, root),bg="#767C83")
+            btn.grid(row=i, column=j)
+            btn.bind("<Button-3>", lambda event, i=i, j=j: flag(i, j, event))
+            buttons[i][j] = btn
+    
+    menubar = tk.Menu(root)
+    root.config(menu=menubar)
+
+    file_menu = tk.Menu(menubar,tearoff=0)
+    menubar.add_cascade(label="文件",menu=file_menu)
+
+    file_menu.add_command(label="设置",command=config)
+    file_menu.add_separator()
+    file_menu.add_command(label="退出")
+
+
+def config():
+    def difficulties(diff:int):
+        global cols,rows,mines
+        match diff:
+            case 1:
+                cols,rows,mines = 10,10,10
+            case 2:
+                cols,rows,mines = 16,16,40
+            case 3:
+                cols,rows,mines = 30,16,99
+
+        for w in root.winfo_children():
+            w.destroy()
+
+        init()
+        refresh_ui()
             
+
+    modal = tk.Toplevel(root)
+    modal.grab_set()
+
+    but1 = tk.Button(modal,text="简单",command=lambda:difficulties(1))
+    but2 = tk.Button(modal,text="一般",command=lambda:difficulties(2))
+    but3 = tk.Button(modal,text="困难",command=lambda:difficulties(3))
+
+    but1.pack()
+    but2.pack()
+    but3.pack()
+
 
 root = tk.Tk()
 root.title("扫雷")
 
-# menubar = tk.Menu(root)
-
-# settings_menu = tk.Menu(menubar, tearoff=0)
-# settings_menu.add_command(label="偏好设置…", command=lambda: print("打开设置"))
-# settings_menu.add_separator()
-# settings_menu.add_command(label="退出", command=root.quit)
-# menubar.add_cascade(label="设置", menu=settings_menu)
-
-buttons = [[None]*cols for _ in range(rows)]
-for i in range(rows):
-    for j in range(cols):
-        btn = tk.Button(root, text="", width=2, height=1, command=lambda i=i, j=j: reveal(i, j, root),bg="#767C83")
-        btn.grid(row=i, column=j)
-        btn.bind("<Button-3>", lambda event, i=i, j=j: flag(i, j, event))
-        buttons[i][j] = btn
-
-# root.config(menu=menubar)
+init()
+refresh_ui()
 
 root.mainloop()
