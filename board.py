@@ -79,11 +79,13 @@ class Board:
     #标记/取消标记
     def toggle_flag(self,row:int,col:int):
         if self.My_Borad[row][col].is_revealed:
-            return 
+            return 0
         if not self.My_Borad[row][col].is_flagged:
             self.My_Borad[row][col].is_flagged = True
+            return 1
         else:
             self.My_Borad[row][col].is_flagged = False
+            return 2
 
     def quick_reveal(self,row:int,col:int):
 
