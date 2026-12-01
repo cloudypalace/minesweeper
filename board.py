@@ -3,7 +3,7 @@ import random
 class Board:
 
     mines:int
-    My_Borad:list
+    My_Borad:list[list[Cell]] = [[]]
     rows:int
     cols:int
 
@@ -57,7 +57,7 @@ class Board:
                 self.My_Borad[i][j].adjacent_mines = self.find_round_mines(i,j)
 
     #翻格子
-    def reveal(self,row,col):
+    def reveal(self,row:int,col:int):
         if self.My_Borad[row][col].is_revealed or self.My_Borad[row][col].is_flagged:
             return True
         elif self.My_Borad[row][col].is_mine:
@@ -77,13 +77,39 @@ class Board:
             return True
 
     #标记/取消标记
-    def toggle_flag(self,row,col):
+    def toggle_flag(self,row:int,col:int):
         if self.My_Borad[row][col].is_revealed:
             return 
         if not self.My_Borad[row][col].is_flagged:
             self.My_Borad[row][col].is_flagged = True
         else:
             self.My_Borad[row][col].is_flagged = False
+
+    def quick_reveal(self,row:int,col:int):
+
+        def get_aroundflag(x:int, y:int):
+                count = 0
+                for dx in [-1, 0, 1]:
+                    for dy in [-1, 0, 1]:
+                        if dx == 0 and dy == 0:  # 跳过自己
+                            continue
+                        nx, ny = x + dx, y + dy
+                        if self.is_valid(nx, ny) and self.My_Borad[nx][ny].is_flagged:
+                            count += 1
+                return count
+        
+        curr = self.My_Borad[row][col]
+        if curr.is_revealed and not curr.is_mine:
+            aroundflag = get_aroundflag(row,col)
+            if aroundflag == curr.adjacent_mines:
+                for dx in [-1, 0, 1]:
+                    for dy in [-1, 0, 1]:
+                        if dx == 0 and dy == 0:  # 跳过自己
+                            continue
+                        nx, ny = row + dx, col + dy
+                        if self.is_valid(nx, ny):
+                            self.reveal(nx,ny)
+
 
     #胜利
     def check_win(self):

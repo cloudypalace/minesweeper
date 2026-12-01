@@ -13,7 +13,7 @@ buttons = list()
 board:Board
 
 
-def reveal(i, j, root):
+def reveal(i:int, j:int, root):
     result = board.reveal(i, j)
     refresh_ui()
     if flag_judgment and not result:
@@ -27,38 +27,13 @@ def reveal(i, j, root):
         else:
             str = "游戏结束"
         good_game(root,str)
-        root.destroy()
 
-def good_game(root,str):
-
-    def go_on():
-        global flag_judgment
-        flag_judgment = False
-        modal.destroy()
-
-    def go_end():
-        modal.destroy()
-        root.destroy()
-
-    
-    modal = tk.Toplevel(root)
-    modal.grab_set()
-
-    label = tk.Label(modal,text=str)
-    label.pack(pady=(20,10))
-
-    #btn1 = tk.Button(modal,text="再来一局")
-    btn2 = tk.Button(modal,text="继续",command=go_on)
-    btn3 = tk.Button(modal,text="结束",command=go_end)
-    #btn1.pack()
-    btn2.pack()
-    btn3.pack()
-
-    root.wait_window(modal)
-
-
-def flag(i, j, event):    # event 是 bind 传进来的
+def flag(i:int, j:int, event):    # event 是 bind 传进来的
     board.toggle_flag(i, j)
+    refresh_ui()
+
+def quick_reveal(i:int,j:int,event):
+    board.quick_reveal(i,j)
     refresh_ui()
 
 def refresh_ui():
@@ -79,6 +54,38 @@ def refresh_ui():
                 btn.config(text="",relief="raised",bg="#767C83")
 
 
+def good_game(root,str):
+
+    def go_on():
+        global flag_judgment
+        flag_judgment = False
+        modal.destroy()
+
+    def go_end():
+        modal.destroy()
+        root.destroy()
+
+    def new_game():
+        init()
+        refresh_ui()
+        modal.destroy()
+
+    
+    modal = tk.Toplevel(root)
+    modal.grab_set()
+
+    label = tk.Label(modal,text=str)
+    label.pack(pady=(20,10))
+
+    btn1 = tk.Button(modal,text="再来一局",command=new_game)
+    btn2 = tk.Button(modal,text="继续",command=go_on)
+    btn3 = tk.Button(modal,text="结束",command=go_end)
+    btn1.pack()
+    btn2.pack()
+    btn3.pack()
+
+    root.wait_window(modal)
+
 def init():
     global buttons,board,rows,cols,mines
     board = Board(rows,cols,mines)
@@ -89,6 +96,7 @@ def init():
             btn = tk.Button(root, text="", width=2, height=1, command=lambda i=i, j=j: reveal(i, j, root),bg="#767C83")
             btn.grid(row=i, column=j)
             btn.bind("<Button-3>", lambda event, i=i, j=j: flag(i, j, event))
+            btn.bind('<Double-Button-1>',lambda event, i=i, j=j:quick_reveal(i,j,event))
             buttons[i][j] = btn
     
     menubar = tk.Menu(root)
